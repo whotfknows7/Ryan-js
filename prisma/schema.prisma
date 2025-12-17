@@ -1,0 +1,59 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Replaces user_xp table
+model UserXp {
+  userId    String
+  guildId   String
+  xp        BigInt   @default(0)
+  updatedAt DateTime @updatedAt
+
+  @@id([guildId, userId]) // Composite Primary Key
+  @@index([guildId, xp(sort: Desc)])
+}
+
+// Replaces clan_role_1 and clan_role_2
+// We use a 'clanId' field (e.g., 1 or 2) to distinguish
+model ClanXp {
+  userId  String
+  guildId String
+  clanId  Int // 1 or 2
+  xp      BigInt @default(0)
+
+  @@id([guildId, clanId, userId])
+  @@index([guildId, clanId, xp(sort: Desc)])
+}
+
+// Replaces all JSON files (jail_logs.json, reaction_roles.json, etc.)
+// Each guild has ONE row containing all its config.
+model GuildConfig {
+  guildId String @id
+
+  // JSONB Columns
+  reactionRoles Json? @default("{}") // reaction_roles.json
+  jailLogs      Json? @default("{}") // jail_logs.json
+  roleRequests  Json? @default("[]") // role_requests.json
+  keywords      Json? @default("{}") // keywords.json
+  
+  // Specific settings
+  resetData     Json? @default("{}") // resetrole_data.json
+  ids           Json? @default("{}") // Generic ID storage
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// Replaces reset_cycles table
+model ResetCycle {
+  id           Int      @id @default(autoincrement())
+  cycleCount   Int      @default(0)
+  lastResetUtc DateTime
+  resetHour    Int      @default(0)
+  resetMinute  Int      @default(0)
+}
